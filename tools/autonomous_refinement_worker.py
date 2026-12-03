@@ -4,15 +4,20 @@ Autonomous Refinement Worker: Continuous Zero-PR Modernization Engine & Hybrid U
 
 Capabilities:
 1. Monitors cards entering triage / refinement as well as cards held in impediment ('IMP') columns;
-2. Runs cloud-preflight-infra-auditor (if blocked by infra, updates comment in-place, applies 'Infra-Blocked', moves to IMP);
-3. If cleared, runs migration-spec-refiner in controlled micro-batches of <=4 cards with pre-audit auto-healing,
-   semantic validation BL_00–BL_19, gate of 37 rules + real Dataform compilation + BigQuery Live Dry-Run (dryRun: True)
-   with Smart Virtual Wrapper and closed-loop Self-Healing via gemini-3.8-flash;
+2. Runs cloud-preflight-infra-auditor with USE_SECRET_CREDENTIALS auth lock (if blocked by infra, updates comment
+   in-place, applies 'Infra-Blocked', and moves safely via WEF resolution to the corresponding IMP column);
+3. If cleared, runs migration-spec-refiner in controlled parallel micro-batches of <=4 cards (with per-repo
+   fcntl.flock mutex and ephemeral per-card sandbox), applying the native Rust engine, forbidden artifact purge,
+   pre-audit structural auto-healing, expanded BL_00–BL_64 semantic validation, 37-rule architectural gate +
+   real Dataform compilation + BigQuery Live Dry-Run (dryRun: True) with Smart Virtual Target Subquery Wrapper
+   and opt-in closed-loop Self-Healing via gemini-3.8-flash;
 4. Publishes validated artifacts directly to versioned Cloud Storage (gs://<artifacts-bucket>/cards/<card_id>/)
    and/or opens clean, isolated Pull Request from origin/main when --open-pr is set;
-5. Emits the 5/5 Confidence Scorecard (*_ready_confidence_report.json), keeping newly refined cards in Refining
-   (tag 'Refined') for final human engineering approval, and promoting via official governance DAGs only impediment cards
-   whose dependencies and cloud infrastructure are 100% resolved.
+5. Emits the 5/5 Confidence Scorecard (*_ready_confidence_report.json) and synchronizes risk routing tags
+   ('fast-track' / 'fast-track-pending' / 'complex-review'), strictly keeping newly refined cards in Refining
+   (tag 'Refined') for final human engineering approval; automatic promotion to Ready via the 3 official
+   governance DAGs is strictly restricted to IMP cards whose upstream and infrastructure blockers are verified
+   cleared by data-lineage-upstream-validator and hybrid-impediment-investigator.
 """
 
 from __future__ import annotations

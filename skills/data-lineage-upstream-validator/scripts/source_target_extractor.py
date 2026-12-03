@@ -52,7 +52,7 @@ class SourceTargetExtractor:
         code_text: str,
         explicit_targets: Optional[List[str]] = None,
         non_as_is_consolidations: Optional[Dict[str, str]] = None,  # e.g. {"legacy_stage_tmp": "dim_customer_enriched"}
-        ghost_views_mapping: Optional[Dict[str, str]] = None,  # e.g. {"vw_eventtracks": "silver_platform.eventtracks"}
+        ghost_views_mapping: Optional[Dict[str, str]] = None,  # e.g. {"vw_platform_events": "silver_platform.platform_events"}
         default_project: str = "acme-dwh-prod"
     ) -> LineageExtractionResult:
         ctes = self._extract_cte_names(code_text)
@@ -63,9 +63,9 @@ class SourceTargetExtractor:
 
         consolidations = {k.lower(): v for k, v in (non_as_is_consolidations or {}).items()}
         ghost_views = {k.lower(): v for k, v in (ghost_views_mapping or {
-            "vw_eventtracks": "silver_platform.eventtracks",
-            "legacy_eventtracks": "silver_platform.eventtracks",
-            "view_eventtracks": "silver_platform.eventtracks"
+            "vw_platform_events": "silver_platform.platform_events",
+            "legacy_platform_events": "silver_platform.platform_events",
+            "view_platform_events": "silver_platform.platform_events"
         }).items()}
 
         # 1. Detect External Ingestion endpoints

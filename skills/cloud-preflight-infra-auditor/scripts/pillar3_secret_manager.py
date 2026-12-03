@@ -72,8 +72,13 @@ class SecretManagerGovernanceAuditor:
                     if not any(s.get("secret_name") == sec_name for s in all_secrets):
                         all_secrets.append({"secret_name": sec_name, "project_id": secret_project_id})
 
-        # Apply Archetype Governance
-        is_pure_sql = archetype_upper in ["SQL_TRANSFORMATION", "DATAFORM", "BIGQUERY_ELT"]
+        # Apply Archetype Governance & Own-Secret Scope Isolation
+        is_pure_sql = archetype_upper in [
+            "SQL_TRANSFORMATION",
+            "DATAFORM",
+            "DATAFORM_SQL_TRANSFORM",
+            "BIGQUERY_ELT",
+        ]
 
         if is_pure_sql and len(all_secrets) > 0:
             notes.append(

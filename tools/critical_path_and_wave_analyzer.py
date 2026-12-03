@@ -224,7 +224,7 @@ class CriticalPathAndWaveAnalyzer:
         """Identifies blocked cards whose upstream sources are already 100% populated in BigQuery."""
         quick_wins = []
         dwh = live_dwh_tables or {
-            "silver_platform.eventtracks": 1450200,
+            "silver_platform.platform_events": 1450200,
             "bronze_raw.erp_customers": 520000,
             "silver_sales.orders_cleansed": 890000,
         }
@@ -601,8 +601,8 @@ def main() -> None:
         # Enterprise dataset simulating real production scale
         logger.info("Initializing enterprise scale backlog simulation (+2,400 items)...")
         cards = [
-            {"id": "CARD-001", "title": "Raw Ingestion - Core Platform Eventtracks", "status": "In Progress", "wave": "Wave 1", "predecessors": [], "target_table": "silver_platform.eventtracks"},
-            {"id": "CARD-002", "title": "Customer Dimension Cleansing", "status": "IMP", "wave": "Wave 2", "predecessors": ["CARD-001"], "target_table": "dim_customers", "upstream_sources": ["silver_platform.eventtracks"]},
+            {"id": "CARD-001", "title": "Raw Ingestion - Core Platform Events", "status": "In Progress", "wave": "Wave 1", "predecessors": [], "target_table": "silver_platform.platform_events"},
+            {"id": "CARD-002", "title": "Customer Dimension Cleansing", "status": "IMP", "wave": "Wave 2", "predecessors": ["CARD-001"], "target_table": "dim_customers", "upstream_sources": ["silver_platform.platform_events"]},
             {"id": "CARD-003", "title": "Sales Fact Ingestion", "status": "Done", "wave": "Wave 1", "predecessors": [], "target_table": "fact_sales"},
             {"id": "CARD-004", "title": "Customer 360 Aggregation", "status": "Validation", "wave": "Wave 2", "predecessors": ["CARD-002", "CARD-003"], "target_table": "fct_customer_360"},
             {"id": "CARD-005", "title": "Generic Airflow Master DAG Scheduler", "status": "Done", "wave": "Wave 2", "predecessors": [], "target_table": None},

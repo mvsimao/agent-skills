@@ -5,7 +5,7 @@ Capabilities:
 - Performs git fetch origin main and loads canonical catalog directly from origin/main (load_latest_ssot_json)
   to prevent local dictionary drift.
 - Normalizes project/dataset aliases (e.g. short_names -> active GCP projects).
-- Filters false table targets in Egress pipelines (EMAIL, SFTP, WEBHOOK - Rule D-32).
+- Filters false table targets in Egress pipelines (EMAIL, SFTP, WEBHOOK - Egress Filter).
 - Preserves multi-target pipelines and multi-region parameterization (sam, nam, eur -> ${constants.REGION}).
 - Generates immutable contract context_locked.json before any LLM call.
 - Integrates Cloud Preflight Infrastructure and Upstream Lineage Validators.
@@ -33,9 +33,9 @@ class ContextLockResolver:
     }
 
     GHOST_VIEWS_MAP = {
-        "vw_eventtracks": "silver_platform.eventtracks",
-        "legacy_eventtracks": "silver_platform.eventtracks",
-        "eventtracks_view": "silver_platform.eventtracks"
+        "vw_platform_events": "silver_platform.platform_events",
+        "legacy_platform_events": "silver_platform.platform_events",
+        "platform_events_view": "silver_platform.platform_events"
     }
 
     PROJECT_ALIAS_MAP = {
@@ -83,7 +83,7 @@ class ContextLockResolver:
         return self.PROJECT_ALIAS_MAP.get(clean, raw_proj.strip())
 
     def filter_egress_targets(self, targets: Any) -> List[Dict[str, Any]]:
-        """Filters out discarded targets (discarded_by) and non-table egress endpoints (Rule D-32)."""
+        """Filters out discarded targets (discarded_by) and non-table egress endpoints."""
         valid_targets = []
         target_list: List[Dict[str, Any]] = []
 
@@ -113,7 +113,7 @@ class ContextLockResolver:
                 ds_name in self.EGRESS_NON_TABLE_TARGETS or
                 dest_type in self.EGRESS_NON_TABLE_TARGETS or
                 tbl_name == "a_definir_refinamento"):
-                logger.info(f"Rule D-32: Discarded non-table egress target '{ds_name}.{tbl_name}'.")
+                logger.info(f"Egress Filter: Discarded non-table egress target '{ds_name}.{tbl_name}'.")
                 continue
 
             # Ghost view resolution on targets

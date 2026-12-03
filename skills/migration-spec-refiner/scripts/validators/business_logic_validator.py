@@ -1,7 +1,7 @@
 """
-Business Logic & Semantic Parity Validator (BL_00 to BL_19 Engine).
+Business Logic & Semantic Parity Validator (BL_00 to BL_64 Engine).
 
-Ensures 100% functional equivalence and architectural compliance:
+Ensures 100% functional equivalence and architectural compliance across the expanded BL_00–BL_64 suite:
 - BL_00 / BL_0_MISSING_TARGET_SQLX: 100% of targets from multi-target cards must have .sqlx
 - BL_01_INCREMENTAL_DOWNGRADE_TO_TABLE & BL_01_ROLLING_WINDOW_TABLE_WIPES_HISTORY:
   Prevents accidental downgrade to type: "table" and blocks rolling window table wipes on historical pipelines
@@ -13,17 +13,22 @@ Ensures 100% functional equivalence and architectural compliance:
 - BL_07_ARRAY_JSON_EMPTY_GUARD: Protects array empty representations (['[]']) before TO_JSON_STRING
 - BL_08_ANTI_BOILERPLATE_GUARD: Rejects [PENDING_LLM_TRANSLATION], TODO, PLACEHOLDER, SELECT * FROM
 - BL_09_CONTRACT_TEST_GUARD: Validates contract integrity and field mappings
-- BL_10_ARCHITECTURAL_RULES_GUARD: Evaluates 37 architectural rules
+- BL_10_ARCHITECTURAL_RULES_GUARD: Evaluates 37 architectural rules & staging view partition pushdown
 - BL_11_DATAFORM_COMPILE_ERROR: Audits syntax and reference resolution via dataform compile --json
 - BL_12_PARITY_4X4_GUARD: 4x4 parity across SSOT Catalog, Spec JSON, SQLx/YAML, and PBI Documentation
 - BL_13_LEGACY_CONTRACT_PROJECTION: Backward compatibility views project legacy aliases (snake_col AS LegacyCol)
-- BL_14_BIDIRECTIONAL_SCHEMA_TYPE_PARITY: Validates schema type parity between legacy engine and BigQuery
+- BL_14_BIDIRECTIONAL_SCHEMA_TYPE_PARITY: Validates schema type parity & bifurcated temporal typing
 - BL_15_CROSS_SHEET_UNIFIED_JOIN: Validates unified joins in pipelines consolidating multiple sheets/DataFrames
 - BL_16_DUPLICATE_UPSTREAM_UNION_ALL: Blocks accidental UNION ALL/DISTINCT between homonymous upstream variants
-- BL_17_UNPRUNED_MASSIVE_TABLE_SCAN & BL_17_RAID_D37_EVENTTRACKS_WHITESPACE_NORM:
+- BL_17_UNPRUNED_MASSIVE_TABLE_SCAN & BL_17_JSON_WHITESPACE_NORMALIZATION_GUARD:
   Prevents unpruned scans on 5B+ tables and enforces whitespace/newline normalization before JSON parsing
 - BL_18_GROUP_BY_PARSED_ALIAS_SHADOWING: Prevents Spark SQL vs BigQuery alias shadowing in GROUP BY
-- BL_19_MULTI_CSV_EXPORT_FILENAME_MISMATCH: Enforces destination naming parity for multi-CSV exports
+- BL_19_MULTI_CSV_EXPORT_FILENAME_MISMATCH: Enforces destination naming parity for multi-CSV/file dispatch exports
+- BL_33_BACKFILL_DATA_LOSS_TABLE_TYPE_GUARD: Blocks type: "table" when historical backfill or populated target exists
+- BL_34_AI_QUERY_GATEWAY_PARITY_GUARD: Enforces LLM Proxy Gateway usage when legacy invokes ai_query()
+- BL_58_LEGACY_COALESCE_NULLIF_DATE_VARS_GUARD: Prohibits legacy COALESCE(NULLIF(...)) date variable anti-pattern
+- BL_63_DOUBLE_TIMEZONE_SHIFT_GUARD: Blocks double timezone conversion on already-localized timestamps
+- BL_64_MONTHLY_ANO_MES_DAILY_LOOKBACK_GUARD: Protects monthly filters from invalid daily lookbacks
 """
 
 from __future__ import annotations
@@ -440,11 +445,11 @@ class BusinessLogicValidator:
             rules_passed.append("BL_16")
 
         # -------------------------------------------------------------
-        # BL_17: BL_17_UNPRUNED_MASSIVE_TABLE_SCAN & BL_17_RAID_D37_EVENTTRACKS_WHITESPACE_NORM
+        # BL_17: BL_17_UNPRUNED_MASSIVE_TABLE_SCAN & BL_17_JSON_WHITESPACE_NORMALIZATION_GUARD
         # Prevents unpruned scans on 5B+ tables and enforces whitespace/newline normalization before JSON parsing
         # -------------------------------------------------------------
         has_bl17_violation = False
-        massive_tables = {"eventtracks", "events_raw", "transactions_raw", "clickstream", "telemetry_events"}
+        massive_tables = {"platform_events", "events_raw", "transactions_raw", "clickstream", "telemetry_events"}
         for sf in all_sqlx_files:
             txt = sf.read_text(encoding="utf-8")
             # 1. Check for unpruned scans on massive tables
@@ -464,16 +469,16 @@ class BusinessLogicValidator:
                         ))
                         has_bl17_violation = True
 
-            # 2. Check whitespace normalization for silver_platform eventtracks redirect
-            if "silver_platform" in txt or "eventtracks" in txt:
+            # 2. Check whitespace normalization for direct silver_platform redirect
+            if "silver_platform" in txt or "platform_events" in txt:
                 if re.search(r"JSON_EXTRACT|JSON_VALUE", txt, re.IGNORECASE):
                     has_ws_norm = bool(re.search(r"REGEXP_REPLACE\s*\([^,]+,\s*r?['\"]\[\\s\\r\\t\\n\]\+['\"]\s*,\s*['\"]\s*['\"]\)", txt))
                     if not has_ws_norm:
                         violations.append(BusinessRuleViolation(
                             rule_id="BL_17",
-                            rule_name="BL_17_RAID_D37_EVENTTRACKS_WHITESPACE_NORM",
+                            rule_name="BL_17_JSON_WHITESPACE_NORMALIZATION_GUARD",
                             severity="BLOCKER",
-                            details=f"Direct read from silver_platform/eventtracks requires whitespace normalization (REGEXP_REPLACE(..., r'[\\s\\r\\t\\n]+', ' ')) before JSON extraction to guarantee SHA-256 hash parity in '{sf.name}'.",
+                            details=f"Direct read from silver_platform/platform_events requires whitespace normalization (REGEXP_REPLACE(..., r'[\\s\\r\\t\\n]+', ' ')) before JSON extraction to guarantee SHA-256 hash parity in '{sf.name}'.",
                             file_path=str(sf)
                         ))
                         has_bl17_violation = True
@@ -532,12 +537,117 @@ class BusinessLogicValidator:
         else:
             rules_passed.append("BL_19")
 
+        # -------------------------------------------------------------
+        # BL_33: BACKFILL_DATA_LOSS_TABLE_TYPE_GUARD
+        # -------------------------------------------------------------
+        has_bl33_violation = False
+        if context_locked.get("requires_backfill") or any(t.get("live_bq_num_rows", 0) > 0 for t in targets):
+            for sf in all_sqlx_files:
+                if "01_sources" in str(sf) or "06_legacy_contracts" in str(sf):
+                    continue
+                txt = sf.read_text(encoding="utf-8")
+                if re.search(r'type\s*:\s*["\']table["\']', txt):
+                    violations.append(BusinessRuleViolation(
+                        rule_id="BL_33",
+                        rule_name="BACKFILL_DATA_LOSS_TABLE_TYPE_GUARD",
+                        severity="BLOCKER",
+                        details=f"Target '{sf.name}' uses type: 'table' (CREATE OR REPLACE) while historical backfill or populated target history exists.",
+                        file_path=str(sf)
+                    ))
+                    has_bl33_violation = True
+        if has_bl33_violation:
+            rules_failed.append("BL_33")
+        else:
+            rules_passed.append("BL_33")
+
+        # -------------------------------------------------------------
+        # BL_34: AI_QUERY_GATEWAY_PARITY_GUARD
+        # -------------------------------------------------------------
+        has_bl34_violation = False
+        if context_locked.get("ai_ml_detected") or re.search(r"\bai_query\s*\(", legacy_code, re.IGNORECASE):
+            any_gateway = any(
+                re.search(r"llm_gateway|remote_function|ai_generate|ml\.generate_text", sf.read_text(encoding="utf-8"), re.IGNORECASE)
+                for sf in all_sqlx_files
+            )
+            if not any_gateway and all_sqlx_files:
+                violations.append(BusinessRuleViolation(
+                    rule_id="BL_34",
+                    rule_name="AI_QUERY_GATEWAY_PARITY_GUARD",
+                    severity="BLOCKER",
+                    details="Legacy pipeline invokes ai_query()/LLM inference, but no BigQuery Remote Function / LLM Proxy Gateway call was found in .sqlx artifacts."
+                ))
+                has_bl34_violation = True
+        if has_bl34_violation:
+            rules_failed.append("BL_34")
+        else:
+            rules_passed.append("BL_34")
+
+        # -------------------------------------------------------------
+        # BL_58: BL_58_LEGACY_COALESCE_NULLIF_DATE_VARS_GUARD
+        # -------------------------------------------------------------
+        has_bl58_violation = False
+        for sf in all_sqlx_files:
+            txt = sf.read_text(encoding="utf-8")
+            if re.search(r"COALESCE\s*\(\s*NULLIF\s*\([^)]*(?:start_date|end_date)", txt, re.IGNORECASE):
+                violations.append(BusinessRuleViolation(
+                    rule_id="BL_58",
+                    rule_name="BL_58_LEGACY_COALESCE_NULLIF_DATE_VARS_GUARD",
+                    severity="BLOCKER",
+                    details=f"Legacy COALESCE(NULLIF(...)) date variable pattern detected in '{sf.name}'. Use JS ternary (${{dataform.projectConfig.vars.start_date ? ... : ...}}).",
+                    file_path=str(sf)
+                ))
+                has_bl58_violation = True
+        if has_bl58_violation:
+            rules_failed.append("BL_58")
+        else:
+            rules_passed.append("BL_58")
+
+        # -------------------------------------------------------------
+        # BL_63: BL_63_DOUBLE_TIMEZONE_SHIFT_GUARD
+        # -------------------------------------------------------------
+        has_bl63_violation = False
+        for sf in all_sqlx_files:
+            txt = sf.read_text(encoding="utf-8")
+            if re.search(r"DATETIME\s*\(\s*TIMESTAMP\s*\(\s*DATETIME\s*\(", txt, re.IGNORECASE):
+                violations.append(BusinessRuleViolation(
+                    rule_id="BL_63",
+                    rule_name="BL_63_DOUBLE_TIMEZONE_SHIFT_GUARD",
+                    severity="BLOCKER",
+                    details=f"Potential double timezone shift detected in '{sf.name}'. Convert UTC TIMESTAMP to local DATETIME once.",
+                    file_path=str(sf)
+                ))
+                has_bl63_violation = True
+        if has_bl63_violation:
+            rules_failed.append("BL_63")
+        else:
+            rules_passed.append("BL_63")
+
+        # -------------------------------------------------------------
+        # BL_64: BL_64_MONTHLY_ANO_MES_DAILY_LOOKBACK_GUARD
+        # -------------------------------------------------------------
+        has_bl64_violation = False
+        for sf in all_sqlx_files:
+            txt = sf.read_text(encoding="utf-8")
+            if re.search(r"(?:ano_mes|year_month)\s*=.*INTERVAL\s+[1-7]\s+DAY", txt, re.IGNORECASE):
+                violations.append(BusinessRuleViolation(
+                    rule_id="BL_64",
+                    rule_name="BL_64_MONTHLY_ANO_MES_DAILY_LOOKBACK_GUARD",
+                    severity="BLOCKER",
+                    details=f"Monthly partition/filter ('ano_mes'/'year_month') paired with a short daily lookback in '{sf.name}'.",
+                    file_path=str(sf)
+                ))
+                has_bl64_violation = True
+        if has_bl64_violation:
+            rules_failed.append("BL_64")
+        else:
+            rules_passed.append("BL_64")
+
         blockers = [v for v in violations if v.severity == "BLOCKER"]
         passed = (len(blockers) == 0)
 
         return BusinessLogicValidationResult(
             passed=passed,
-            total_rules_evaluated=20,
+            total_rules_evaluated=len(set(rules_passed) | set(rules_failed)),
             violations=violations,
             rules_passed=list(set(rules_passed)),
             rules_failed=list(set(rules_failed))

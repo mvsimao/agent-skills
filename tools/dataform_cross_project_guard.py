@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 """
-Dataform Cross-Project Guard, Auto-Healing SQLx & Scope Isolation CLI.
+Dataform Cross-Project Guard, Auto-Healing SQLx, Rust/CLI Parity & Scope Isolation CLI.
 
 Used in technical refinement and developer workflows to audit and auto-remediate:
-1. Analytic vs. Ingestion project mismatches (-a- vs -p- / -i-);
-2. Expurge of forbidden legacy artifacts (05_data_migration/backfill_*.sqlx, 00_ddl/create_*.sqlx);
-3. Deduplication of 01_sources declarations against Dataform main branch;
-4. Auto-conversion of SQL references to ${ref("schema", "table")} (2 arguments);
-5. Automatic injection of utils.projectId(...) in cross-project sources;
-6. Enforcement of vars.project_id in Airflow DAG Factory YAML;
-7. Enforcement of dependencies: ["<target_table>"] in 05_assertions;
-8. Auto-healing of snake_case, invalid GROUP BY ... AS, and JSON serialization empty guards (['[]']);
-9. Dataform CLI compile schema parity verification;
-10. PR Scope Isolation: validates that git diff only alters files in the assigned card scope.
+1. Analytic vs. Ingestion/Processing project mismatches (-a- vs -p- / -i-);
+2. Purge of forbidden legacy artifacts (05_data_migration/backfill_*.sqlx, 00_ddl/create_*.sqlx, broken assertions);
+3. Blocking/deduplication of 01_sources declarations for in-repo models (enforcing direct ${ref("table")});
+4. Auto-conversion of external SQL references to ${ref("schema", "table")} (2 arguments);
+5. Automatic injection of utils.projectId(...) in cross-project 01_sources;
+6. Enforcement of sibling target project/SA coherence (BL_60) and params:/vars: with JS ternary in DAG YAML & workflow_settings.yaml;
+7. Auto-healing of snake_case, invalid GROUP BY ... AS, updatePartitionFilter, and JSON serialization empty guards (['[]']);
+8. 1:1 legacy contract view parity (06_legacy_contracts) via Native Rust Engine / Dataform CLI + BigQuery Live Dry-Run;
+9. PR Scope Isolation: validates that git diff only alters files in the assigned card scope.
 """
 
 from __future__ import annotations

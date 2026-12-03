@@ -144,7 +144,7 @@ class DataformContractChecker:
                         last_modified="2026-10-28T10:00:00Z",
                         details=f"CRITICAL LOCK: Table `{full_table}` exists physically but contains 0 rows, and producer card is unstarted ('{producer_card_status or 'Refining'}'). Classified as dependency blocker."
                     )
-            if "erp_customers" in table or "orders_cleansed" in table or "raw_customers" in table or "orders_v2" in table or "eventtracks" in table:
+            if "erp_customers" in table or "orders_cleansed" in table or "raw_customers" in table or "orders_v2" in table or "platform_events" in table:
                 return UpstreamValidationStatus(
                     project_id=project,
                     dataset_id=dataset,

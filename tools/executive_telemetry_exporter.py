@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-Executive Telemetry Exporter & FinOps Presentation Generator (.pptx / .xlsx).
+Executive Telemetry Exporter, Learning Tracker & FinOps Presentation Generator (.pptx / .xlsx).
 
-Consolidates metrics from refinement logs, agent transcripts, and telemetry files:
-1. Average net cycle time per card;
+Consolidates metrics from atomic refinement logs, agent transcripts, and telemetry files:
+1. Average net cycle time per stage/card and autonomy level;
 2. Speedup factor vs. legacy manual/prompt-only process (95x to 280x);
 3. First-Time-Right % vs rework (100% Quality Gate pass vs 71.4% legacy);
-4. LLM Token economics: 0 tokens in discovery/scaffolding/gates, 98%-100% total savings;
-5. Generates 16:9 widescreen dark-theme corporate PowerPoint (.pptx) & Excel (.xlsx) presentations.
+4. Risk tier distribution (fast-track vs fast-track-pending vs complex-review) & auto-healing pattern recurrence;
+5. LLM Token economics: 0 tokens in discovery/scaffolding/gates, 98%-100% total savings;
+6. Generates 16:9 widescreen dark-theme corporate PowerPoint (.pptx) & Excel (.xlsx) presentations.
 """
 
 from __future__ import annotations

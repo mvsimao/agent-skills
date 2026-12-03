@@ -8,7 +8,8 @@ Capabilities:
    - Prevents redundant State transitions that trip board validation rules.
    - Prevents incorrect fallbacks to impediment columns when the card is healthy.
 2. Movement Governance Lock: restricts mass automated movements to authorized DAGs/workers.
-3. Atomic tag management: 'ready-refinement', 'Refined', 'Pre-Flight', 'dev-ready', 'Infra-Blocked'.
+3. Atomic tag management: 'ready-refinement', 'Refined', 'Pre-Flight', 'fast-track',
+   'fast-track-pending', 'complex-review', 'dev-ready', 'Infra-Blocked'.
 4. Batch bidirectional Predecessor/Successor link creation in correct topological direction.
 5. In-place card comment updates via PATCH with automatic OAuth2 token refresh on long runs.
 6. Automated batch communication formatting: '🟢 Liberados: id1, id2...' / '🔴 Bloqueados: id3, id4...'.
@@ -39,7 +40,16 @@ from office_export_helpers import create_minimal_xlsx, create_corporate_pptx
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("board-governor")
 
-SUPPORTED_TAGS = {"ready-refinement", "Refined", "Pre-Flight", "dev-ready", "Infra-Blocked"}
+SUPPORTED_TAGS = {
+    "ready-refinement",
+    "Refined",
+    "Pre-Flight",
+    "fast-track",
+    "fast-track-pending",
+    "complex-review",
+    "dev-ready",
+    "Infra-Blocked",
+}
 AUTHORIZED_CALLERS = {
     "autonomous_refinement_worker",
     "dag_migration_preflight",
