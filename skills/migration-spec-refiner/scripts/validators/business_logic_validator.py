@@ -541,7 +541,7 @@ class BusinessLogicValidator:
         # BL_33: BACKFILL_DATA_LOSS_TABLE_TYPE_GUARD
         # -------------------------------------------------------------
         has_bl33_violation = False
-        if context_locked.get("requires_backfill") or any(t.get("live_bq_num_rows", 0) > 0 for t in targets):
+        if locked_context.get("requires_backfill") or any(t.get("live_bq_num_rows", 0) > 0 for t in targets):
             for sf in all_sqlx_files:
                 if "01_sources" in str(sf) or "06_legacy_contracts" in str(sf):
                     continue
@@ -564,7 +564,7 @@ class BusinessLogicValidator:
         # BL_34: AI_QUERY_GATEWAY_PARITY_GUARD
         # -------------------------------------------------------------
         has_bl34_violation = False
-        if context_locked.get("ai_ml_detected") or re.search(r"\bai_query\s*\(", legacy_code, re.IGNORECASE):
+        if locked_context.get("ai_ml_detected") or re.search(r"\bai_query\s*\(", legacy_code, re.IGNORECASE):
             any_gateway = any(
                 re.search(r"llm_gateway|remote_function|ai_generate|ml\.generate_text", sf.read_text(encoding="utf-8"), re.IGNORECASE)
                 for sf in all_sqlx_files

@@ -1,0 +1,37 @@
+name: "Agent Skills Deterministic CI & Synthetic Benchmark"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-benchmark:
+    name: "Unit Tests & Synthetic Benchmark (Python ${{ matrix.python-version }})"
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install Test Tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pytest-cov
+
+      - name: Run Deterministic Unit & CLI Test Suite
+        run: |
+          pytest -v --cov=tools --cov-report=term-missing tests/test_suite.py
+
+      - name: Run Reproducible 2,500-Node Synthetic Benchmark (0 LLM Tokens)
+        run: |
+          python benchmarks/run_synthetic_benchmark.py

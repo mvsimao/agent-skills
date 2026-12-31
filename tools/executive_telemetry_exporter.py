@@ -156,7 +156,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Executive Telemetry Exporter & FinOps Presentation Generator")
     parser.add_argument("--telemetry-file", "-t", type=str, default=None, help="Path to telemetry .jsonl file")
     parser.add_argument("--format", choices=["pptx", "xlsx", "markdown", "json"], default="markdown", help="Output format")
-    parser.add_argument("--output", "-o", type=str, default=None, help="Output destination file")
+    parser.add_argument("--output", "--output-md", "-o", dest="output", type=str, default=None, help="Output destination file")
     parser.add_argument("--dry-run", action="store_true", help="Run with representative enterprise benchmark data")
 
     args = parser.parse_args()

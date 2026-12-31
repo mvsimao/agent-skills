@@ -586,7 +586,7 @@ def main() -> None:
     parser.add_argument("--lineage-links", "-l", type=str, help="Path to extracted lineage links JSON")
     parser.add_argument("--format", choices=["markdown", "json", "excel", "pptx"], default="markdown", help="Output format")
     parser.add_argument("--detailed", action="store_true", help="Generate full 8-sheet Excel report instead of concise 2-sheet executive view")
-    parser.add_argument("--output", "-o", type=str, help="Output file path (.md, .json, or .xlsx)")
+    parser.add_argument("--output", "--output-md", "-o", dest="output", type=str, help="Output file path (.md, .json, or .xlsx)")
     parser.add_argument("--dry-run", action="store_true", help="Run with simulated enterprise dataset (+2,400 items)")
 
     args = parser.parse_args()

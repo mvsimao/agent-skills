@@ -1,6 +1,7 @@
 # 🚀 Autonomous Enterprise Data Platform Modernization Suite (v3.0.0)
 ### AI Agent Skills, Native Rust Engine & Deterministic CLI Tools: Legacy Spark / Delta Lakehouse ➔ GCP BigQuery + Dataform + Airflow
 
+[![CI](https://github.com/mvsimao/agent-skills/actions/workflows/ci.yml/badge.svg)](https://github.com/mvsimao/agent-skills/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/badge/Release-v3.0.0-blue.svg)](#-release-v300-highlights)
 [![Architecture](https://img.shields.io/badge/Architecture-.py--First%20%2B%20Rust%20Engine%20%2B%20Surgical%20LLM-blue.svg)](#-system-architecture)
 [![GCP Native](https://img.shields.io/badge/GCP-BigQuery%20%7C%20Dataform%20%7C%20Airflow%20%7C%20Cloud%20Run-orange.svg)](#)
@@ -9,6 +10,8 @@
 [![Quality Gate](https://img.shields.io/badge/Gate%20Approval-100%25%20(BL__00--BL__64%20%2B%2037%20Rules%20%2B%2098%2B%20Tests)-red.svg)](#-2-architectural-quality-semantic-equivalence--zero-rework-guardrails)
 [![Enterprise Scale](https://img.shields.io/badge/Scale-%2B2%2C400%20Backlog%20Items-purple.svg)](#-3-flow-governance-autonomous-unblocking--critical-path-analysis-2400-items)
 [![Compliance](https://img.shields.io/badge/Sanitization-100%25%20Vendor--Agnostic-success.svg)](#)
+
+> **Public Sanitized Edition & Independent Reproducibility:** This repository publishes the vendor-agnostic architectural patterns, deterministic Python CLI tools, and skill specifications. Enterprise metrics reported below reflect aggregated, anonymized outcomes from production engagements; proprietary internal components (such as internal Rust engine binaries and client-specific regression datasets) are intentionally omitted for IP/NDA compliance. To independently verify functionality and performance locally or in CI with zero cloud dependencies, run the 100% synthetic test suite (`tests/test_suite.py`) and 2,500-node benchmark (`benchmarks/run_synthetic_benchmark.py`).
 
 ---
 
@@ -186,9 +189,13 @@ python3 skills/hybrid-impediment-investigator/scripts/hybrid_investigator_orches
   --dry-run --output-md /tmp/imp_report.md
 
 # 5. Complementary Tools (--help / --dry-run)
-python3 tools/critical_path_and_wave_analyzer.py --dry-run --output-md /tmp/critical_path.md
+python3 tools/critical_path_and_wave_analyzer.py --dry-run --output /tmp/critical_path.md
 python3 tools/dataform_cross_project_guard.py --help
 python3 tools/board_workflow_governor.py --help
-python3 tools/executive_telemetry_exporter.py --dry-run --output-md /tmp/finops_summary.md
+python3 tools/executive_telemetry_exporter.py --dry-run --output /tmp/finops_summary.md
 python3 tools/autonomous_refinement_worker.py --dry-run
+
+# 6. Automated Test Suite & Reproducible 2,500-Node Synthetic Benchmark (0 LLM Tokens)
+python3 -m unittest discover -s tests -v
+python3 benchmarks/run_synthetic_benchmark.py
 ```
